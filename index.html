@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alışverişim | Akıllı Alışveriş Listesi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f7f6;color:#202b26}
+header{background:#146c43;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold}
+header span{font-size:13px;opacity:.85}
+.container{max-width:1050px;margin:35px auto;padding:0 20px}
+.welcome{margin-bottom:25px}
+.welcome h1{font-size:27px;margin-bottom:8px}
+.welcome p{color:#718078}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.stat{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 14px #00000008}
+.stat small{color:#77837c}
+.stat h2{margin-top:10px;color:#146c43;font-size:25px}
+.panel{background:white;padding:25px;border-radius:16px;box-shadow:0 3px 14px #00000008;margin-bottom:20px}
+.panel h2{font-size:19px;margin-bottom:20px}
+.inputs{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px}
+input{width:100%;padding:13px;border:1px solid #dce5df;border-radius:9px;font-size:14px;outline:none;min-width:0}
+input:focus{border-color:#198754}
+button{border:0;border-radius:9px;padding:12px 18px;background:#198754;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#146c43}
+.product{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid #edf0ee}
+.product:last-child{border:0}
+.product-left{display:flex;align-items:center;gap:12px}
+.product input[type=checkbox]{width:18px;height:18px;accent-color:#198754}
+.product-name{font-weight:600}
+.product small{display:block;color:#829087;margin-top:5px}
+.done .product-name{text-decoration:line-through;color:#9aa49e}
+.delete{background:#fff0f0;color:#d33;padding:9px 12px}
+.delete:hover{background:#ffe0e0}
+.empty{text-align:center;color:#89958e;padding:25px}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid #eee;font-weight:bold}
+.total strong{font-size:25px;color:#146c43}
+.share{background:#e9f5ed;color:#146c43;margin-top:15px}
+footer{text-align:center;color:#929d96;padding:25px;font-size:13px}
+@media(max-width:650px){
+.stats{grid-template-columns:1fr}
+.inputs{grid-template-columns:1fr 1fr}
+.inputs input:first-child{grid-column:span 2}
+.inputs button{grid-column:span 2}
+header{padding:20px}
+.container{margin:25px auto}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🛒 Alışverişim</div>
+<span>Akıllı alışveriş asistanın</span>
+</header>
+
+<main class="container">
+<section class="welcome">
+<h1>Alışveriş listem 👋</h1>
+<p>Alışverişini planla, harcamalarını kontrol et.</p>
+</section>
+
+<section class="stats">
+<div class="stat"><small>Toplam ürün</small><h2 id="count">0</h2></div>
+<div class="stat"><small>Alınan ürün</small><h2 id="completed">0</h2></div>
+<div class="stat"><small>Toplam tutar</small><h2 id="totalSmall">0,00 ₺</h2></div>
+</section>
+
+<section class="panel">
+<h2>➕ Yeni ürün ekle</h2>
+<div class="inputs">
+<input id="name" placeholder="Ürün adı (Örn. Süt)">
+<input id="price" type="number" min="0" step="0.01" placeholder="Fiyat (₺)">
+<input id="quantity" type="number" min="1" value="1" placeholder="Adet">
+<button onclick="addProduct()">Ekle +</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>🧺 Alışveriş listem</h2>
+<div id="products"><div class="empty">Henüz ürün eklemedin.</div></div>
+<div class="total">
+<span>Genel toplam</span>
+<strong id="total">0,00 ₺</strong>
+</div>
+<button class="share" onclick="shareList()">↗ Listeyi paylaş</button>
+</section>
+</main>
+
+<footer>Alışverişim © 2026 · Güzel alışverişler!</footer>
+
+<script>
+let products=JSON.parse(localStorage.getItem("alisverisim_products")||"[]");
+
+function save(){
+localStorage.setItem("alisverisim_products",JSON.stringify(products));
+render();
+}
+
+function addProduct(){
+const name=document.getElementById("name").value.trim();
+const price=parseFloat(document.getElementById("price").value)||0;
+const quantity=parseInt(document.getElementById("quantity").value)||1;
+
+if(!name){alert("Lütfen ürün adını yaz.");return}
+if(price<0||quantity<1){alert("Fiyat ve adet bilgilerini kontrol et.");return}
+
+products.push({id:Date.now(),name,price,quantity,done:false});
+document.getElementById("name").value="";
+document.getElementById("price").value="";
+document.getElementById("quantity").value="1";
+save();
+}
+
+function toggleProduct(id){
+products=products.map(p=>p.id===id?{...p,done:!p.done}:p);
+save();
+}
+
+function deleteProduct(id){
+products=products.filter(p=>p.id!==id);
+save();
+}
+
+function money(value){
+return value.toLocaleString("tr-TR",{style:"currency",currency:"TRY"});
+}
+
+function render(){
+const list=document.getElementById("products");
+list.innerHTML="";
+let total=0;
+let completed=0;
+
+products.forEach(p=>{
+total+=p.price*p.quantity;
+if(p.done)completed++;
+
+const item=document.createElement("div");
+item.className="product"+(p.done?" done":"");
+
+const left=document.createElement("div");
+left.className="product-left";
+
+const check=document.createElement("input");
+check.type="checkbox";
+check.checked=p.done;
+check.addEventListener("change",()=>toggleProduct(p.id));
+
+const info=document.createElement("div");
+const title=document.createElement("div");
+title.className="product-name";
+title.textContent=p.name;
+const detail=document.createElement("small");
+detail.textContent=p.quantity+" adet · "+money(p.price)+" / adet";
+info.append(title,detail);
+left.append(check,info);
+
+const right=document.createElement("div");
+right.style.display="flex";
+right.style.alignItems="center";
+right.style.gap="10px";
+
+const amount=document.createElement("b");
+amount.textContent=money(p.price*p.quantity);
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="Sil";
+del.addEventListener("click",()=>deleteProduct(p.id));
+
+right.append(amount,del);
+item.append(left,right);
+list.append(item);
+});
+
+if(products.length===0){
+list.innerHTML='<div class="empty">Henüz ürün eklemedin. İlk ürününü ekleyebilirsin! 🛒</div>';
+}
+
+document.getElementById("count").textContent=products.length;
+document.getElementById("completed").textContent=completed;
+document.getElementById("total").textContent=money(total);
+document.getElementById("totalSmall").textContent=money(total);
+}
+
+async function shareList(){
+const text=products.map(p=>(p.done?"✓ ":"□ ")+p.name+" x"+p.quantity+" - "+money(p.price*p.quantity)).join("\n");
+const message="Alışveriş listem:\n"+text+"\nToplam: "+document.getElementById("total").textContent;
+if(navigator.share){
+try{await navigator.share({title:"Alışveriş listem",text:message})}catch(e){}
+}else{
+try{await navigator.clipboard.writeText(message);alert("Liste kopyalandı!")}
+catch(e){alert("Paylaşım bu tarayıcıda desteklenmiyor.")}
+}
+}
+
+document.getElementById("name").addEventListener("keydown",e=>{
+if(e.key==="Enter")addProduct();
+});
+render();
+</script>
+</body>
+</html>
